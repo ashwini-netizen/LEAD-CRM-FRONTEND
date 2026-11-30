@@ -134,9 +134,10 @@ const RecycleBin = ({ user }) => {
     // Statistics counts
     const stats = useMemo(() => {
         const total = leads.length;
+        const count15 = leads.filter(l => Number(l.DeleteRetentionDays) === 15).length;
+        const count30 = leads.filter(l => Number(l.DeleteRetentionDays) === 30 || !l.DeleteRetentionDays).length;
         const expired = leads.filter(l => Number(l.RemainingDays) <= 0).length;
-        const active = total - expired;
-        return { total, expired, active };
+        return { total, count15, count30, expired };
     }, [leads]);
 
     // Selection handlers
@@ -383,11 +384,11 @@ const RecycleBin = ({ user }) => {
                                 border: '1px solid #e2e8f0'
                             }}
                         >
-                            <span style={{ fontSize: '0.8rem', fontWeight: '700', color: '#16a34a', textTransform: 'uppercase' }}>
-                                Active in Bin
+                            <span style={{ fontSize: '0.8rem', fontWeight: '700', color: '#ca8a04', textTransform: 'uppercase' }}>
+                                15 Days Retention
                             </span>
-                            <div style={{ fontSize: '1.6rem', fontWeight: '800', color: '#15803d', marginTop: '4px' }}>
-                                {stats.active}
+                            <div style={{ fontSize: '1.6rem', fontWeight: '800', color: '#854d0e', marginTop: '4px' }}>
+                                {stats.count15}
                             </div>
                         </div>
 
@@ -395,15 +396,15 @@ const RecycleBin = ({ user }) => {
                             style={{
                                 padding: '16px 20px',
                                 borderRadius: '14px',
-                                background: stats.expired > 0 ? '#fef2f2' : '#f8fafc',
-                                border: stats.expired > 0 ? '1px solid #fecaca' : '1px solid #e2e8f0'
+                                background: '#f8fafc',
+                                border: '1px solid #e2e8f0'
                             }}
                         >
-                            <span style={{ fontSize: '0.8rem', fontWeight: '700', color: '#ef4444', textTransform: 'uppercase' }}>
-                                Expired Leads
+                            <span style={{ fontSize: '0.8rem', fontWeight: '700', color: '#2563eb', textTransform: 'uppercase' }}>
+                                30 Days Retention
                             </span>
-                            <div style={{ fontSize: '1.6rem', fontWeight: '800', color: '#991b1b', marginTop: '4px' }}>
-                                {stats.expired}
+                            <div style={{ fontSize: '1.6rem', fontWeight: '800', color: '#1d4ed8', marginTop: '4px' }}>
+                                {stats.count30}
                             </div>
                         </div>
                     </div>
