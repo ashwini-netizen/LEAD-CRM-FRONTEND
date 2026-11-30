@@ -3089,7 +3089,7 @@ const LeadList = ({ user, isMyCreated }) => {
                         <p style={{ color: '#475569', fontSize: '0.95rem', lineHeight: '1.6', marginBottom: isTL ? '16px' : '24px' }}>
                             {isTL ? (
                                 <>
-                                    Are you sure you want to move <strong>{selectedLeads.length} lead{selectedLeads.length > 1 ? 's' : ''}</strong> to the Recycle Bin? Records can be restored anytime before the retention period expires.
+                                    Are you sure you want to move <strong>{selectedLeads.length} lead{selectedLeads.length > 1 ? 's' : ''}</strong> to the Recycle Bin?
                                 </>
                             ) : (
                                 <>
