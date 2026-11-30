@@ -177,19 +177,24 @@ const UserHeader = ({ user, title, onLogout, onToggleSidebar }) => {
                             {unreadCount > 0 && (
                                 <span style={{
                                     position: 'absolute',
-                                    top: '4px',
-                                    right: '4px',
+                                    top: '2px',
+                                    right: '2px',
                                     background: '#ef4444',
                                     color: 'white',
-                                    borderRadius: '50%',
-                                    width: '18px',
-                                    height: '18px',
-                                    fontSize: '10px',
-                                    display: 'flex',
+                                    borderRadius: '12px',
+                                    minWidth: '20px',
+                                    height: '20px',
+                                    padding: '0 5px',
+                                    fontSize: unreadCount > 99 ? '9.5px' : '10.5px',
+                                    display: 'inline-flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
                                     border: '2px solid white',
-                                    fontWeight: 'bold'
+                                    fontWeight: '800',
+                                    lineHeight: 1,
+                                    boxSizing: 'border-box',
+                                    whiteSpace: 'nowrap',
+                                    boxShadow: '0 2px 5px rgba(239, 68, 68, 0.35)'
                                 }}>
                                     {unreadCount}
                                 </span>

@@ -182,15 +182,19 @@ const Chat = ({ user }) => {
                                             right: '-6px',
                                             background: '#ef4444',
                                             color: 'white',
-                                            borderRadius: '50%',
-                                            width: '20px',
+                                            borderRadius: '12px',
+                                            minWidth: '20px',
                                             height: '20px',
-                                            fontSize: '11px',
-                                            display: 'flex',
+                                            padding: '0 5px',
+                                            fontSize: unreadCounts[contact.UserID] > 99 ? '10px' : '11px',
+                                            display: 'inline-flex',
                                             alignItems: 'center',
                                             justifyContent: 'center',
                                             border: '2px solid white',
                                             fontWeight: 'bold',
+                                            lineHeight: 1,
+                                            boxSizing: 'border-box',
+                                            whiteSpace: 'nowrap',
                                             boxShadow: '0 2px 5px rgba(0,0,0,0.2)'
                                         }}>
                                             {unreadCounts[contact.UserID]}
