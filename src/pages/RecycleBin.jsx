@@ -207,7 +207,7 @@ const RecycleBin = ({ user }) => {
                 });
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.message || 'Failed to permanently delete leads');
-                toast.success(data.message || 'Lead(s) permanently deleted');
+                toast.success('Deleted successfully.');
             } else if (modalAction === 'clear-expired') {
                 const res = await fetch(`${API_URL}/api/leads/recycle-bin/clear-expired`, {
                     method: 'POST',
@@ -218,7 +218,7 @@ const RecycleBin = ({ user }) => {
                 });
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.message || 'Failed to clear expired records');
-                toast.success(data.message || 'Expired records purged permanently');
+                toast.success('Deleted successfully.');
             }
 
             closeModal();
