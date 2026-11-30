@@ -195,7 +195,7 @@ const RecycleBin = ({ user }) => {
                 });
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.message || 'Failed to restore leads');
-                toast.success(data.message || 'Lead(s) restored successfully to active Lead Database');
+                toast.success('Restored successfully.', { position: 'top-center' });
             } else if (modalAction === 'delete') {
                 const res = await fetch(`${API_URL}/api/leads/recycle-bin/permanent-delete`, {
                     method: 'POST',
@@ -207,7 +207,17 @@ const RecycleBin = ({ user }) => {
                 });
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.message || 'Failed to permanently delete leads');
-                toast.success('Deleted successfully.');
+                toast.success('Deleted successfully.', {
+                    position: 'top-center',
+                    duration: 3000,
+                    style: {
+                        fontWeight: '600',
+                        fontSize: '0.92rem',
+                        padding: '12px 22px',
+                        borderRadius: '12px',
+                        boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)'
+                    }
+                });
             } else if (modalAction === 'clear-expired') {
                 const res = await fetch(`${API_URL}/api/leads/recycle-bin/clear-expired`, {
                     method: 'POST',
@@ -218,13 +228,23 @@ const RecycleBin = ({ user }) => {
                 });
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.message || 'Failed to clear expired records');
-                toast.success('Deleted successfully.');
+                toast.success('Deleted successfully.', {
+                    position: 'top-center',
+                    duration: 3000,
+                    style: {
+                        fontWeight: '600',
+                        fontSize: '0.92rem',
+                        padding: '12px 22px',
+                        borderRadius: '12px',
+                        boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)'
+                    }
+                });
             }
 
             closeModal();
             fetchRecycleBin();
         } catch (err) {
-            toast.error(err.message);
+            toast.error(err.message, { position: 'top-center' });
         } finally {
             setActionLoading(false);
         }
