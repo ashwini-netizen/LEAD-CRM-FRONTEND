@@ -369,23 +369,27 @@ const LeadGenFollowupLeads = ({ user }) => {
                                             )}
                                         </td>
                                         <td className="col-actions">
-                                            <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
+                                            <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', alignItems: 'center', flexWrap: 'nowrap' }}>
                                                 {user?.role === 'Team Lead' && (
                                                     <button
                                                         onClick={() => setSelectingLead(lead)}
                                                         disabled={!!lead.AssignedTo}
                                                         style={{
-                                                            display: 'flex',
+                                                            display: 'inline-flex',
                                                             alignItems: 'center',
+                                                            justifyContent: 'center',
                                                             gap: '6px',
                                                             background: '#6366f1',
                                                             color: 'white',
                                                             border: 'none',
-                                                            padding: '8px 14px',
+                                                            padding: '8px 12px',
                                                             borderRadius: '8px',
                                                             fontWeight: '700',
+                                                            fontSize: '0.84rem',
                                                             cursor: lead.AssignedTo ? 'not-allowed' : 'pointer',
-                                                            opacity: lead.AssignedTo ? 0.5 : 1
+                                                            opacity: lead.AssignedTo ? 0.5 : 1,
+                                                            whiteSpace: 'nowrap',
+                                                            flexShrink: 0
                                                         }}
                                                     >
                                                         <UserPlus size={14} /> Assign
@@ -395,17 +399,21 @@ const LeadGenFollowupLeads = ({ user }) => {
                                                     onClick={() => navigate(`/leads/call-manage/${lead.LeadID}`, { state: { from: '/leads/lead-gen-followup', label: 'Lead Gen Follow-ups' } })}
                                                     disabled={user?.role === 'Team Lead' && !!lead.AssignedTo}
                                                     style={{
-                                                        display: 'flex',
+                                                        display: 'inline-flex',
                                                         alignItems: 'center',
+                                                        justifyContent: 'center',
                                                         gap: '6px',
                                                         background: 'rgba(16,185,129,0.1)',
                                                         color: '#10b981',
                                                         border: '1px solid rgba(16,185,129,0.2)',
-                                                        padding: '8px 14px',
+                                                        padding: '8px 12px',
                                                         borderRadius: '8px',
                                                         fontWeight: '700',
+                                                        fontSize: '0.84rem',
                                                         cursor: (user?.role === 'Team Lead' && !!lead.AssignedTo) ? 'not-allowed' : 'pointer',
-                                                        opacity: (user?.role === 'Team Lead' && !!lead.AssignedTo) ? 0.5 : 1
+                                                        opacity: (user?.role === 'Team Lead' && !!lead.AssignedTo) ? 0.5 : 1,
+                                                        whiteSpace: 'nowrap',
+                                                        flexShrink: 0
                                                     }}
                                                 >
                                                     <Eye size={14} /> Manage

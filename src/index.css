@@ -326,7 +326,7 @@ table td {
 .lead-gen-table {
     table-layout: fixed !important;
     width: 100% !important;
-    min-width: 1630px !important;
+    min-width: 1720px !important;
     border-collapse: collapse !important;
 }
 
@@ -399,7 +399,9 @@ table td {
 
 .lead-gen-table th.col-actions,
 .lead-gen-table td.col-actions {
-    width: 150px !important;
+    width: 240px !important;
+    min-width: 240px !important;
+    padding: 14px 10px !important;
     white-space: nowrap !important;
     text-align: center !important;
 }
