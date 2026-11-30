@@ -170,35 +170,39 @@ const UserHeader = ({ user, title, onLogout, onToggleSidebar }) => {
                 {user && (
                     <div style={{ position: 'relative' }} ref={dropdownRef}>
                         <div
-                            style={{ position: 'relative', cursor: 'pointer', padding: '8px', borderRadius: '10px', transition: '0.2s', background: 'transparent' }}
+                            style={{ position: 'relative', cursor: 'pointer', padding: '8px 12px 8px 8px', borderRadius: '10px', transition: '0.2s', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                             onClick={() => setShowNotifications(!showNotifications)}
+                            title="Notifications"
                         >
-                            <Bell size={22} color={unreadCount > 0 ? "#6366f1" : "#94a3b8"} />
-                            {unreadCount > 0 && (
-                                <span style={{
-                                    position: 'absolute',
-                                    top: '2px',
-                                    right: '2px',
-                                    background: '#ef4444',
-                                    color: 'white',
-                                    borderRadius: '12px',
-                                    minWidth: '20px',
-                                    height: '20px',
-                                    padding: '0 5px',
-                                    fontSize: unreadCount > 99 ? '9.5px' : '10.5px',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    border: '2px solid white',
-                                    fontWeight: '800',
-                                    lineHeight: 1,
-                                    boxSizing: 'border-box',
-                                    whiteSpace: 'nowrap',
-                                    boxShadow: '0 2px 5px rgba(239, 68, 68, 0.35)'
-                                }}>
-                                    {unreadCount}
-                                </span>
-                            )}
+                            <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <Bell size={22} color={unreadCount > 0 ? "#6366f1" : "#94a3b8"} />
+                                {unreadCount > 0 && (
+                                    <span style={{
+                                        position: 'absolute',
+                                        top: '-7px',
+                                        right: '-10px',
+                                        background: '#ef4444',
+                                        color: 'white',
+                                        borderRadius: '10px',
+                                        minWidth: '18px',
+                                        height: '18px',
+                                        padding: '0 4px',
+                                        fontSize: unreadCount > 99 ? '9px' : '10px',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        border: '2px solid white',
+                                        fontWeight: '800',
+                                        lineHeight: 1,
+                                        boxSizing: 'border-box',
+                                        whiteSpace: 'nowrap',
+                                        boxShadow: '0 2px 4px rgba(239, 68, 68, 0.35)',
+                                        pointerEvents: 'none'
+                                    }}>
+                                        {unreadCount > 999 ? '999+' : unreadCount}
+                                    </span>
+                                )}
+                            </div>
                         </div>
 
                         {showNotifications && (
