@@ -75,7 +75,6 @@ const RecycleBin = ({ user }) => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [search, setSearch] = useState('');
-    const [retentionFilter, setRetentionFilter] = useState('all'); // 'all', '15', '30', 'expired'
     const [selectedLeads, setSelectedLeads] = useState([]);
 
     // Modal States
@@ -116,35 +115,28 @@ const RecycleBin = ({ user }) => {
         fetchRecycleBin();
     }, []);
 
-    // Filter leads based on search and retention filter
+    // Filter leads based on search
     const filteredLeads = useMemo(() => {
         return leads.filter(l => {
-            const searchMatch = !search.trim() || 
-                l.FullName?.toLowerCase().includes(search.toLowerCase()) ||
-                l.CompanyName?.toLowerCase().includes(search.toLowerCase()) ||
-                l.SpecificCompanyName?.toLowerCase().includes(search.toLowerCase()) ||
-                (l.Phone && String(l.Phone).includes(search)) ||
-                l.Status?.toLowerCase().includes(search.toLowerCase()) ||
-                l.Email?.toLowerCase().includes(search.toLowerCase());
-
-            if (!searchMatch) return false;
-
-            const isExpired = Number(l.RemainingDays) <= 0;
-            if (retentionFilter === 'expired') return isExpired;
-            if (retentionFilter === '15') return Number(l.DeleteRetentionDays) === 15;
-            if (retentionFilter === '30') return Number(l.DeleteRetentionDays) === 30 || !l.DeleteRetentionDays;
-
-            return true;
+            if (!search.trim()) return true;
+            const term = search.toLowerCase();
+            return (
+                l.FullName?.toLowerCase().includes(term) ||
+                l.CompanyName?.toLowerCase().includes(term) ||
+                l.SpecificCompanyName?.toLowerCase().includes(term) ||
+                (l.Phone && String(l.Phone).includes(term)) ||
+                l.Status?.toLowerCase().includes(term) ||
+                l.Email?.toLowerCase().includes(term)
+            );
         });
-    }, [leads, search, retentionFilter]);
+    }, [leads, search]);
 
     // Statistics counts
     const stats = useMemo(() => {
         const total = leads.length;
-        const count15 = leads.filter(l => Number(l.DeleteRetentionDays) === 15).length;
-        const count30 = leads.filter(l => Number(l.DeleteRetentionDays) === 30 || !l.DeleteRetentionDays).length;
         const expired = leads.filter(l => Number(l.RemainingDays) <= 0).length;
-        return { total, count15, count30, expired };
+        const active = total - expired;
+        return { total, expired, active };
     }, [leads]);
 
     // Selection handlers
@@ -244,46 +236,25 @@ const RecycleBin = ({ user }) => {
             <div className="page-main-container" style={{ padding: '24px 32px', maxWidth: '1440px', margin: '0 auto' }}>
                 {/* Navigation Back button */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
-                    <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                        <button
-                            onClick={() => navigate('/dashboard')}
-                            className="btn-secondary"
-                            style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                                padding: '8px 16px',
-                                borderRadius: '10px',
-                                background: '#ffffff',
-                                border: '1px solid #e2e8f0',
-                                color: '#475569',
-                                fontWeight: '600',
-                                fontSize: '0.9rem',
-                                cursor: 'pointer'
-                            }}
-                        >
-                            <ArrowLeft size={18} /> Back to Dashboard
-                        </button>
-                        <button
-                            onClick={() => navigate('/leads')}
-                            className="btn-secondary"
-                            style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                                padding: '8px 16px',
-                                borderRadius: '10px',
-                                background: '#ffffff',
-                                border: '1px solid #e2e8f0',
-                                color: '#475569',
-                                fontWeight: '600',
-                                fontSize: '0.9rem',
-                                cursor: 'pointer'
-                            }}
-                        >
-                            Lead Database
-                        </button>
-                    </div>
+                    <button
+                        onClick={() => navigate('/dashboard')}
+                        className="btn-secondary"
+                        style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            padding: '8px 16px',
+                            borderRadius: '10px',
+                            background: '#ffffff',
+                            border: '1px solid #e2e8f0',
+                            color: '#475569',
+                            fontWeight: '600',
+                            fontSize: '0.9rem',
+                            cursor: 'pointer'
+                        }}
+                    >
+                        <ArrowLeft size={18} /> Back to Dashboard
+                    </button>
 
                     {stats.expired > 0 && (
                         <button
@@ -389,14 +360,11 @@ const RecycleBin = ({ user }) => {
                         borderTop: '1px solid #f1f5f9'
                     }}>
                         <div 
-                            onClick={() => setRetentionFilter('all')}
                             style={{
                                 padding: '16px 20px',
                                 borderRadius: '14px',
-                                background: retentionFilter === 'all' ? '#f0fdf4' : '#f8fafc',
-                                border: retentionFilter === 'all' ? '2px solid #10b981' : '1px solid #e2e8f0',
-                                cursor: 'pointer',
-                                transition: 'all 0.2s ease'
+                                background: '#f8fafc',
+                                border: '1px solid #e2e8f0'
                             }}
                         >
                             <span style={{ fontSize: '0.8rem', fontWeight: '700', color: '#64748b', textTransform: 'uppercase' }}>
@@ -408,52 +376,27 @@ const RecycleBin = ({ user }) => {
                         </div>
 
                         <div 
-                            onClick={() => setRetentionFilter('30')}
                             style={{
                                 padding: '16px 20px',
                                 borderRadius: '14px',
-                                background: retentionFilter === '30' ? '#eff6ff' : '#f8fafc',
-                                border: retentionFilter === '30' ? '2px solid #3b82f6' : '1px solid #e2e8f0',
-                                cursor: 'pointer',
-                                transition: 'all 0.2s ease'
+                                background: '#f8fafc',
+                                border: '1px solid #e2e8f0'
                             }}
                         >
-                            <span style={{ fontSize: '0.8rem', fontWeight: '700', color: '#3b82f6', textTransform: 'uppercase' }}>
-                                30-Day Retention
+                            <span style={{ fontSize: '0.8rem', fontWeight: '700', color: '#16a34a', textTransform: 'uppercase' }}>
+                                Active in Bin
                             </span>
-                            <div style={{ fontSize: '1.6rem', fontWeight: '800', color: '#1e3a8a', marginTop: '4px' }}>
-                                {stats.count30}
+                            <div style={{ fontSize: '1.6rem', fontWeight: '800', color: '#15803d', marginTop: '4px' }}>
+                                {stats.active}
                             </div>
                         </div>
 
                         <div 
-                            onClick={() => setRetentionFilter('15')}
                             style={{
                                 padding: '16px 20px',
                                 borderRadius: '14px',
-                                background: retentionFilter === '15' ? '#fefce8' : '#f8fafc',
-                                border: retentionFilter === '15' ? '2px solid #eab308' : '1px solid #e2e8f0',
-                                cursor: 'pointer',
-                                transition: 'all 0.2s ease'
-                            }}
-                        >
-                            <span style={{ fontSize: '0.8rem', fontWeight: '700', color: '#ca8a04', textTransform: 'uppercase' }}>
-                                15-Day Retention
-                            </span>
-                            <div style={{ fontSize: '1.6rem', fontWeight: '800', color: '#854d0e', marginTop: '4px' }}>
-                                {stats.count15}
-                            </div>
-                        </div>
-
-                        <div 
-                            onClick={() => setRetentionFilter('expired')}
-                            style={{
-                                padding: '16px 20px',
-                                borderRadius: '14px',
-                                background: retentionFilter === 'expired' ? '#fef2f2' : '#f8fafc',
-                                border: retentionFilter === 'expired' ? '2px solid #ef4444' : '1px solid #e2e8f0',
-                                cursor: 'pointer',
-                                transition: 'all 0.2s ease'
+                                background: stats.expired > 0 ? '#fef2f2' : '#f8fafc',
+                                border: stats.expired > 0 ? '1px solid #fecaca' : '1px solid #e2e8f0'
                             }}
                         >
                             <span style={{ fontSize: '0.8rem', fontWeight: '700', color: '#ef4444', textTransform: 'uppercase' }}>
@@ -466,19 +409,17 @@ const RecycleBin = ({ user }) => {
                     </div>
                 </div>
 
-                {/* Filter and Search Bar */}
+                {/* Search Bar */}
                 <div style={{
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'space-between',
                     gap: '16px',
-                    flexWrap: 'wrap',
                     marginBottom: '20px'
                 }}>
                     <div style={{
                         position: 'relative',
                         flex: '1 1 320px',
-                        maxWidth: '480px'
+                        maxWidth: '520px'
                     }}>
                         <Search size={18} color="#94a3b8" style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)' }} />
                         <input
@@ -498,31 +439,6 @@ const RecycleBin = ({ user }) => {
                                 boxSizing: 'border-box'
                             }}
                         />
-                    </div>
-
-                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: '0.85rem', fontWeight: '600', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                            <Filter size={15} /> Retention:
-                        </span>
-                        {['all', '30', '15', 'expired'].map(filterKey => (
-                            <button
-                                key={filterKey}
-                                onClick={() => setRetentionFilter(filterKey)}
-                                style={{
-                                    padding: '7px 14px',
-                                    borderRadius: '10px',
-                                    border: retentionFilter === filterKey ? '1px solid #10b981' : '1px solid #e2e8f0',
-                                    background: retentionFilter === filterKey ? '#ecfdf5' : 'white',
-                                    color: retentionFilter === filterKey ? '#059669' : '#64748b',
-                                    fontWeight: retentionFilter === filterKey ? '700' : '500',
-                                    fontSize: '0.84rem',
-                                    cursor: 'pointer',
-                                    textTransform: 'capitalize'
-                                }}
-                            >
-                                {filterKey === 'all' ? 'All Leads' : filterKey === 'expired' ? 'Expired' : `${filterKey} Days`}
-                            </button>
-                        ))}
                     </div>
                 </div>
 
@@ -643,9 +559,9 @@ const RecycleBin = ({ user }) => {
                                 Recycle Bin is empty
                             </h3>
                             <p style={{ fontSize: '0.9rem', color: '#64748b', margin: 0 }}>
-                                {search || retentionFilter !== 'all' 
-                                    ? 'No deleted leads match the selected filter criteria.' 
-                                    : 'Deleted leads will be stored here for their retention period before automatic deletion.'}
+                                {search 
+                                    ? 'No deleted leads match the search criteria.' 
+                                    : 'Deleted leads will be stored here before automatic permanent deletion.'}
                             </p>
                         </div>
                     ) : (
@@ -693,7 +609,7 @@ const RecycleBin = ({ user }) => {
                                             Expiry Date
                                         </th>
                                         <th style={{ padding: '16px 16px', fontSize: '0.8rem', fontWeight: '700', color: '#475569', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                                            Retention
+                                            Remaining Days
                                         </th>
                                         <th style={{ padding: '16px 20px', fontSize: '0.8rem', fontWeight: '700', color: '#475569', textTransform: 'uppercase', letterSpacing: '0.5px', textAlign: 'center' }}>
                                             Actions
@@ -775,9 +691,6 @@ const RecycleBin = ({ user }) => {
                                                 <td style={{ padding: '16px 16px', fontSize: '0.85rem', color: '#334155' }}>
                                                     <div style={{ fontWeight: '600' }}>
                                                         {formatDateIST(lead.DeleteExpiryDate)}
-                                                    </div>
-                                                    <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
-                                                        Plan: {lead.DeleteRetentionDays || 30} Days
                                                     </div>
                                                 </td>
                                                 <td style={{ padding: '16px 16px' }}>
