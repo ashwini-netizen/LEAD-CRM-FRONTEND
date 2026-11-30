@@ -833,34 +833,27 @@ const RecycleBin = ({ user }) => {
                                     <AlertTriangle size={24} />
                                 )}
                             </div>
-                            <div>
-                                <h3 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#0f172a', margin: 0 }}>
-                                    {modalAction === 'restore' 
-                                        ? 'Restore Lead' 
-                                        : modalAction === 'clear-expired' 
-                                            ? 'Clear Expired Records' 
-                                            : 'Permanently Delete'}
-                                </h3>
-                                <p style={{ fontSize: '0.85rem', color: '#64748b', margin: '2px 0 0 0' }}>
-                                    {modalAction === 'restore'
-                                        ? `Returning ${targetLeads.length} record(s) to active database`
-                                        : 'Permanent deletion warning'}
-                                </p>
-                            </div>
+                            <h3 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#0f172a', margin: 0 }}>
+                                {modalAction === 'restore' 
+                                    ? 'Restore Lead' 
+                                    : modalAction === 'clear-expired' 
+                                        ? 'Clear Expired Records' 
+                                        : 'Permanently Delete'}
+                            </h3>
                         </div>
 
-                        <p style={{ color: '#475569', fontSize: '0.92rem', lineHeight: '1.6', marginBottom: '24px' }}>
+                        <p style={{ color: '#475569', fontSize: '0.95rem', lineHeight: '1.6', marginBottom: '24px' }}>
                             {modalAction === 'restore' ? (
                                 <>
-                                    Are you sure you want to restore <strong>{targetLeads.length} lead{targetLeads.length > 1 ? 's' : ''}</strong>? The lead will be returned to the active Lead Database with all original details, call history, and meeting logs intact.
+                                    Are you sure you want to restore <strong>{targetLeads.length} lead{targetLeads.length > 1 ? 's' : ''}</strong> to the active database?
                                 </>
                             ) : modalAction === 'clear-expired' ? (
                                 <>
-                                    Are you sure you want to permanently delete all <strong>{targetLeads.length} expired lead{targetLeads.length > 1 ? 's' : ''}</strong>? Their retention period has elapsed. This action <strong>cannot be undone</strong>.
+                                    Are you sure you want to permanently delete all <strong>{targetLeads.length} expired lead{targetLeads.length > 1 ? 's' : ''}</strong>? This action cannot be undone.
                                 </>
                             ) : (
                                 <>
-                                    Are you sure you want to permanently delete <strong>{targetLeads.length} lead{targetLeads.length > 1 ? 's' : ''}</strong>? This action <strong>cannot be undone</strong> and will permanently wipe the lead and its associated records.
+                                    Are you sure you want to permanently delete <strong>{targetLeads.length} lead{targetLeads.length > 1 ? 's' : ''}</strong>? This action cannot be undone.
                                 </>
                             )}
                         </p>
@@ -908,7 +901,7 @@ const RecycleBin = ({ user }) => {
                                     </>
                                 ) : (
                                     <>
-                                        <Trash2 size={16} /> Yes, Delete
+                                        <Trash2 size={16} /> Delete
                                     </>
                                 )}
                             </button>
