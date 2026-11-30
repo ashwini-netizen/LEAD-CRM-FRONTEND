@@ -577,10 +577,19 @@ const LiveTracking = ({ user }) => {
         return stops;
     }, [routePoints]);
 
-    // Process assigned client locations with Mysore geocoding
+    // Process assigned client locations with Mysore geocoding and deduplicate entries
     const geocodedClients = useMemo(() => {
         if (!assignedClients || assignedClients.length === 0) return [];
-        return assignedClients.map(client => {
+        const seen = new Set();
+        const uniqueClients = [];
+        for (const client of assignedClients) {
+            const key = client.LeadID ? `id_${client.LeadID}` : `${client.Phone || ''}_${client.FullName || ''}_${client.Address || ''}`;
+            if (!seen.has(key)) {
+                seen.add(key);
+                uniqueClients.push(client);
+            }
+        }
+        return uniqueClients.map(client => {
             const addressStr = `${client.Address || ''} ${client.CompanyName || ''} ${client.FullName || ''}`;
             const coords = resolveAddressToCoords(addressStr);
             return {
@@ -878,24 +887,10 @@ const LiveTracking = ({ user }) => {
                                     </button>
                                 </div>
 
-                                {/* 4-Col Metrics Grid */}
-                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px', marginTop: '6px', paddingTop: '8px', borderTop: '1px solid #f1f5f9' }}>
-                                    <div style={{ background: '#f8fafc', padding: '6px 2px', borderRadius: '8px', textAlign: 'center' }}>
-                                        <span style={{ fontSize: '0.62rem', color: '#64748b', display: 'block', fontWeight: '600' }}>Distance</span>
-                                        <b style={{ fontSize: '0.85rem', color: '#4f46e5' }}>{totalDistance.toFixed(2)} km</b>
-                                    </div>
-                                    <div style={{ background: '#f8fafc', padding: '6px 2px', borderRadius: '8px', textAlign: 'center' }}>
-                                        <span style={{ fontSize: '0.62rem', color: '#64748b', display: 'block', fontWeight: '600' }}>Points</span>
-                                        <b style={{ fontSize: '0.85rem', color: '#059669' }}>{routePoints.length}</b>
-                                    </div>
-                                    <div style={{ background: '#f8fafc', padding: '6px 2px', borderRadius: '8px', textAlign: 'center' }}>
-                                        <span style={{ fontSize: '0.62rem', color: '#64748b', display: 'block', fontWeight: '600' }}>Stops</span>
-                                        <b style={{ fontSize: '0.85rem', color: '#d97706' }}>{visitedStops.length}</b>
-                                    </div>
-                                    <div style={{ background: '#fff1f2', padding: '6px 2px', borderRadius: '8px', textAlign: 'center', border: '1px solid #ffe4e6' }}>
-                                        <span style={{ fontSize: '0.62rem', color: '#e11d48', display: 'block', fontWeight: '700' }}>Clients</span>
-                                        <b style={{ fontSize: '0.85rem', color: '#e11d48' }}>{geocodedClients.length}</b>
-                                    </div>
+                                {/* Distance Metric Card */}
+                                <div style={{ background: '#f8fafc', padding: '8px 12px', borderRadius: '8px', textAlign: 'center', marginTop: '6px', borderTop: '1px solid #f1f5f9' }}>
+                                    <span style={{ fontSize: '0.65rem', color: '#64748b', display: 'block', fontWeight: '600' }}>Distance</span>
+                                    <b style={{ fontSize: '0.95rem', color: '#4f46e5' }}>{totalDistance.toFixed(2)} km</b>
                                 </div>
 
                                 {startPoint && (
