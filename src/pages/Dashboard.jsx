@@ -1056,43 +1056,23 @@ const Dashboard = ({ user, onLogout }) => {
                             onClick={() => { if (isMobile) setIsSidebarOpen(false); }}
                             style={{
                                 display: 'flex',
-                                flexDirection: 'column',
-                                gap: '4px',
+                                alignItems: 'center',
+                                gap: '10px',
                                 padding: '12px 14px',
                                 borderRadius: '12px',
                                 textDecoration: 'none',
-                                background: location.pathname === '/leads/recycle-bin' ? '#ecfdf5' : '#f0fdf4',
+                                background: location.pathname === '/leads/recycle-bin' ? '#10b981' : '#f0fdf4',
                                 border: location.pathname === '/leads/recycle-bin' ? '1px solid #10b981' : '1px solid #dcfce7',
+                                color: location.pathname === '/leads/recycle-bin' ? 'white' : '#047857',
+                                fontWeight: '700',
+                                fontSize: '0.92rem',
                                 transition: 'all 0.2s ease',
                                 cursor: 'pointer',
-                                boxShadow: location.pathname === '/leads/recycle-bin' ? '0 2px 8px rgba(16, 185, 129, 0.15)' : 'none'
+                                boxShadow: location.pathname === '/leads/recycle-bin' ? '0 2px 8px rgba(16, 185, 129, 0.25)' : 'none'
                             }}
                         >
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#047857', fontWeight: '700', fontSize: '0.92rem' }}>
-                                    <RotateCcw size={18} color="#10b981" />
-                                    <span>Recycle Bin</span>
-                                </div>
-                                <span style={{
-                                    background: '#10b981',
-                                    color: 'white',
-                                    fontSize: '0.65rem',
-                                    fontWeight: '800',
-                                    padding: '2px 7px',
-                                    borderRadius: '8px',
-                                    letterSpacing: '0.5px'
-                                }}>
-                                    New
-                                </span>
-                            </div>
-                            <div style={{
-                                fontSize: '0.72rem',
-                                color: '#64748b',
-                                lineHeight: '1.3',
-                                paddingLeft: '28px'
-                            }}>
-                                View deleted leads, restore records, or permanently delete them.
-                            </div>
+                            <RotateCcw size={18} color={location.pathname === '/leads/recycle-bin' ? 'white' : '#10b981'} />
+                            <span>Recycle Bin</span>
                         </Link>
                     )}
                     {user?.role === 'Field Executive' && (
