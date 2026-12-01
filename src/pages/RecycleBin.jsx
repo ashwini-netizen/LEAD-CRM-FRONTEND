@@ -76,8 +76,6 @@ const RecycleBin = ({ user }) => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [search, setSearch] = useState('');
-    const [retentionFilter, setRetentionFilter] = useState('All');
-    const [statusFilter, setStatusFilter] = useState('All');
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(25);
     const [selectedLeads, setSelectedLeads] = useState([]);
@@ -120,22 +118,9 @@ const RecycleBin = ({ user }) => {
         fetchRecycleBin();
     }, []);
 
-    // Unique statuses for filter dropdown (Admin)
-    const uniqueStatuses = useMemo(() => {
-        const set = new Set(leads.map(l => l.Status).filter(Boolean));
-        return ['All', ...Array.from(set).sort()];
-    }, [leads]);
-
-    // Filter leads based on search and Admin filters
+    // Filter leads based on search
     const filteredLeads = useMemo(() => {
         return leads.filter(l => {
-            if (isAdmin && retentionFilter !== 'All') {
-                const days = Number(l.DeleteRetentionDays) === 15 ? '15' : '30';
-                if (days !== retentionFilter) return false;
-            }
-            if (isAdmin && statusFilter !== 'All') {
-                if (l.Status !== statusFilter) return false;
-            }
             if (!search.trim()) return true;
             const term = search.toLowerCase();
             return (
@@ -148,11 +133,11 @@ const RecycleBin = ({ user }) => {
                 l.Email?.toLowerCase().includes(term)
             );
         });
-    }, [leads, search, isAdmin, retentionFilter, statusFilter]);
+    }, [leads, search]);
 
     useEffect(() => {
         setCurrentPage(1);
-    }, [search, retentionFilter, statusFilter, pageSize]);
+    }, [search, pageSize]);
 
     const totalPages = (isAdmin && pageSize !== 'all') ? Math.max(1, Math.ceil(filteredLeads.length / pageSize)) : 1;
     const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -465,11 +450,10 @@ const RecycleBin = ({ user }) => {
                     </div>
                 </div>
 
-                {/* Search Bar & Admin Filters */}
+                {/* Search Bar */}
                 <div style={{
                     display: 'flex',
                     alignItems: 'center',
-                    flexWrap: 'wrap',
                     gap: '16px',
                     marginBottom: '20px'
                 }}>
@@ -497,54 +481,6 @@ const RecycleBin = ({ user }) => {
                             }}
                         />
                     </div>
-
-                    {isAdmin && (
-                        <>
-                            <select
-                                value={statusFilter}
-                                onChange={(e) => setStatusFilter(e.target.value)}
-                                style={{
-                                    padding: '12px 16px',
-                                    borderRadius: '12px',
-                                    border: '1px solid #cbd5e1',
-                                    background: 'white',
-                                    fontSize: '0.9rem',
-                                    fontWeight: '600',
-                                    color: '#334155',
-                                    cursor: 'pointer',
-                                    outline: 'none'
-                                }}
-                                title="Filter by Lead Status"
-                            >
-                                {uniqueStatuses.map(st => (
-                                    <option key={st} value={st}>
-                                        {st === 'All' ? 'All Statuses' : st}
-                                    </option>
-                                ))}
-                            </select>
-
-                            <select
-                                value={retentionFilter}
-                                onChange={(e) => setRetentionFilter(e.target.value)}
-                                style={{
-                                    padding: '12px 16px',
-                                    borderRadius: '12px',
-                                    border: '1px solid #cbd5e1',
-                                    background: 'white',
-                                    fontSize: '0.9rem',
-                                    fontWeight: '600',
-                                    color: '#334155',
-                                    cursor: 'pointer',
-                                    outline: 'none'
-                                }}
-                                title="Filter by Retention Period"
-                            >
-                                <option value="All">All Retention</option>
-                                <option value="30">30 Days Retention</option>
-                                <option value="15">15 Days Retention</option>
-                            </select>
-                        </>
-                    )}
                 </div>
 
                 {/* Batch Actions Bar (when leads selected) */}
