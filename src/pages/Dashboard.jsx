@@ -1049,7 +1049,7 @@ const Dashboard = ({ user, onLogout }) => {
                         user?.role !== 'Admin' && <NavItem to="/leads/new?from=dashboard" active={location.pathname === '/leads/new'}><UserPlus size={20} /> New Lead</NavItem>
                     )}
                     <NavItem to="/leads" active={location.pathname === '/leads'}><List size={20} /> {user?.role === 'Field Executive' ? 'Assigned Meetings Leads' : (user?.role === 'Team Lead' ? 'Lead Database' : 'Leads List')}</NavItem>
-                    {user?.role === 'Team Lead' && (
+                    {(user?.role === 'Team Lead' || user?.role === 'Admin') && (
                         <Link
                             to="/leads/recycle-bin"
                             state={{ from: location.pathname }}

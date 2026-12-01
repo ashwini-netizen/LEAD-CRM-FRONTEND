@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { Loader, AlertCircle, Phone, Mail, Building, MapPin, Calendar, Clock, FileText, CheckCircle2, Upload, Send, XCircle, CreditCard, RefreshCw, Edit, AlertTriangle, Trash2 } from 'lucide-react';
+import { Loader, AlertCircle, Phone, Mail, Building, MapPin, Calendar, Clock, FileText, CheckCircle2, Upload, Send, XCircle, CreditCard, RefreshCw, Edit, AlertTriangle, Trash2, RotateCcw } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 import { stripEmojis, validatePhoneNumber } from '../utils/stringUtils';
 import { formatCleanTime } from '../utils/notificationSync';
@@ -69,6 +69,8 @@ const ManageLead = ({ user }) => {
     const [showModal, setShowModal] = useState(false);
     const [isBalancePayment, setIsBalancePayment] = useState(false);
     const [confirmConfig, setConfirmConfig] = useState({ isOpen: false, title: '', message: '', onConfirm: null });
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [retentionDays, setRetentionDays] = useState(30);
 
     // Modal State
     const [outcome, setOutcome] = useState('Follow-up');
@@ -662,23 +664,25 @@ const ManageLead = ({ user }) => {
 
     const requestDeleteLead = () => {
         if (isOnlineRestricted()) return;
-        setConfirmConfig({
-            isOpen: true,
-            title: 'Delete Lead',
-            message: 'Are you sure you want to permanently delete this lead? This action cannot be undone and will remove all associated meetings and payments.',
-            onConfirm: () => executeDeleteLead()
-        });
+        setRetentionDays(30);
+        setShowDeleteModal(true);
     };
 
     const executeDeleteLead = async () => {
+        setShowDeleteModal(false);
         setSubmitting(true);
         try {
-            const res = await fetch(`${API_URL}/api/leads/${id}`, {
+            const res = await fetch(`${API_URL}/api/leads/${id}?retentionDays=${retentionDays}`, {
                 method: 'DELETE',
-                headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}`
+                },
+                body: JSON.stringify({ retentionDays })
             });
-            if (!res.ok) throw new Error('Failed to delete lead');
-            alert('Lead deleted successfully');
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.message || 'Failed to delete lead');
+            alert(data.message || 'Lead moved to Recycle Bin');
             navigate('/leads', { replace: true });
         } catch (err) {
             alert(err.message);
@@ -1039,7 +1043,7 @@ const ManageLead = ({ user }) => {
                                             disabled={submitting}
                                         >
                                             <Trash2 size={18} />
-                                            {submitting ? 'Deleting...' : 'Delete Client Permanently'}
+                                            {submitting ? 'Deleting...' : 'Delete Client'}
                                         </button>
                                     )}
                                 </div>
@@ -1886,6 +1890,126 @@ const ManageLead = ({ user }) => {
                 .toggle-handle { width: 22px; height: 22px; background: white; border-radius: 50%; position: absolute; top: 3px; left: 3px; transition: 0.3s; }
                 .active .toggle-handle { left: 29px; }
             `}</style>
+
+            {/* Move to Recycle Bin Modal (Admin) */}
+            {showDeleteModal && (
+                <div style={{
+                    position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100000
+                }}>
+                    <div style={{
+                        background: 'white', padding: '36px', borderRadius: '24px', width: '90%', maxWidth: '440px',
+                        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.3)'
+                    }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '20px' }}>
+                            <div style={{
+                                background: '#ecfdf5',
+                                color: '#059669',
+                                padding: '12px',
+                                borderRadius: '50%',
+                                flexShrink: 0
+                            }}>
+                                <RotateCcw size={26} />
+                            </div>
+                            <h2 style={{ fontSize: '1.3rem', color: '#0f172a', margin: 0 }}>
+                                Move to Recycle Bin
+                            </h2>
+                        </div>
+                        <p style={{ color: '#475569', fontSize: '0.95rem', lineHeight: '1.6', marginBottom: '16px' }}>
+                            Are you sure you want to move <strong>{lead?.FullName || 'this lead'}</strong> to the Recycle Bin?
+                        </p>
+
+                        <div style={{
+                            background: '#f8fafc',
+                            padding: '16px',
+                            borderRadius: '14px',
+                            border: '1px solid #e2e8f0',
+                            marginBottom: '24px'
+                        }}>
+                            <label style={{ display: 'block', fontWeight: '700', fontSize: '0.85rem', color: '#334155', marginBottom: '10px' }}>
+                                Select Retention Period:
+                            </label>
+                            <div style={{ display: 'flex', gap: '12px' }}>
+                                <label style={{
+                                    flex: 1,
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '8px',
+                                    padding: '10px 14px',
+                                    borderRadius: '10px',
+                                    border: retentionDays === 30 ? '2px solid #10b981' : '1px solid #cbd5e1',
+                                    background: retentionDays === 30 ? '#ecfdf5' : 'white',
+                                    color: retentionDays === 30 ? '#047857' : '#475569',
+                                    fontWeight: retentionDays === 30 ? '700' : '500',
+                                    cursor: 'pointer',
+                                    fontSize: '0.9rem'
+                                }}>
+                                    <input
+                                        type="radio"
+                                        name="manageLeadRetention"
+                                        value={30}
+                                        checked={retentionDays === 30}
+                                        onChange={() => setRetentionDays(30)}
+                                        style={{ accentColor: '#10b981' }}
+                                    />
+                                    <span>30 Days (Default)</span>
+                                </label>
+                                <label style={{
+                                    flex: 1,
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '8px',
+                                    padding: '10px 14px',
+                                    borderRadius: '10px',
+                                    border: retentionDays === 15 ? '2px solid #10b981' : '1px solid #cbd5e1',
+                                    background: retentionDays === 15 ? '#ecfdf5' : 'white',
+                                    color: retentionDays === 15 ? '#047857' : '#475569',
+                                    fontWeight: retentionDays === 15 ? '700' : '500',
+                                    cursor: 'pointer',
+                                    fontSize: '0.9rem'
+                                }}>
+                                    <input
+                                        type="radio"
+                                        name="manageLeadRetention"
+                                        value={15}
+                                        checked={retentionDays === 15}
+                                        onChange={() => setRetentionDays(15)}
+                                        style={{ accentColor: '#10b981' }}
+                                    />
+                                    <span>15 Days</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                            <button
+                                onClick={() => setShowDeleteModal(false)}
+                                style={{ background: '#f1f5f9', color: '#475569', border: 'none', padding: '12px 24px', borderRadius: '12px', fontWeight: '600', cursor: 'pointer' }}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={executeDeleteLead}
+                                style={{
+                                    background: '#10b981',
+                                    color: 'white',
+                                    border: 'none',
+                                    padding: '12px 24px',
+                                    borderRadius: '12px',
+                                    fontWeight: 'bold',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '8px'
+                                }}
+                            >
+                                <RotateCcw size={16} />
+                                Move to Recycle Bin
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Custom Confirm Modal for ManageLead */}
             {confirmConfig.isOpen && (

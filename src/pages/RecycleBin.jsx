@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { 
     RotateCcw, Trash2, ArrowLeft, RefreshCw, Search, AlertTriangle, 
     CheckSquare, Square, Clock, Calendar, CheckCircle2, ShieldAlert,
-    Filter, HelpCircle, Loader2
+    Filter, HelpCircle, Loader2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import UserHeader from '../components/UserHeader';
@@ -71,10 +71,15 @@ const formatDateTimeIST = (dateStr) => {
 
 const RecycleBin = ({ user }) => {
     const navigate = useNavigate();
+    const isAdmin = user?.role === 'Admin' || user?.Role === 'Admin';
     const [leads, setLeads] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [search, setSearch] = useState('');
+    const [retentionFilter, setRetentionFilter] = useState('All');
+    const [statusFilter, setStatusFilter] = useState('All');
+    const [currentPage, setCurrentPage] = useState(1);
+    const [pageSize, setPageSize] = useState(25);
     const [selectedLeads, setSelectedLeads] = useState([]);
 
     // Modal States
@@ -115,21 +120,48 @@ const RecycleBin = ({ user }) => {
         fetchRecycleBin();
     }, []);
 
-    // Filter leads based on search
+    // Unique statuses for filter dropdown (Admin)
+    const uniqueStatuses = useMemo(() => {
+        const set = new Set(leads.map(l => l.Status).filter(Boolean));
+        return ['All', ...Array.from(set).sort()];
+    }, [leads]);
+
+    // Filter leads based on search and Admin filters
     const filteredLeads = useMemo(() => {
         return leads.filter(l => {
+            if (isAdmin && retentionFilter !== 'All') {
+                const days = Number(l.DeleteRetentionDays) === 15 ? '15' : '30';
+                if (days !== retentionFilter) return false;
+            }
+            if (isAdmin && statusFilter !== 'All') {
+                if (l.Status !== statusFilter) return false;
+            }
             if (!search.trim()) return true;
             const term = search.toLowerCase();
             return (
                 l.FullName?.toLowerCase().includes(term) ||
                 l.CompanyName?.toLowerCase().includes(term) ||
                 l.SpecificCompanyName?.toLowerCase().includes(term) ||
+                l.AssignedToName?.toLowerCase().includes(term) ||
                 (l.Phone && String(l.Phone).includes(term)) ||
                 l.Status?.toLowerCase().includes(term) ||
                 l.Email?.toLowerCase().includes(term)
             );
         });
-    }, [leads, search]);
+    }, [leads, search, isAdmin, retentionFilter, statusFilter]);
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [search, retentionFilter, statusFilter, pageSize]);
+
+    const totalPages = (isAdmin && pageSize !== 'all') ? Math.max(1, Math.ceil(filteredLeads.length / pageSize)) : 1;
+    const safeCurrentPage = Math.min(currentPage, totalPages);
+    const startIndex = (isAdmin && pageSize !== 'all') ? (safeCurrentPage - 1) * pageSize : 0;
+    const endIndex = (isAdmin && pageSize !== 'all') ? Math.min(startIndex + pageSize, filteredLeads.length) : filteredLeads.length;
+    const displayedLeads = useMemo(() => {
+        if (!isAdmin || pageSize === 'all') return filteredLeads;
+        return filteredLeads.slice(startIndex, endIndex);
+    }, [filteredLeads, isAdmin, pageSize, startIndex, endIndex]);
 
     // Statistics counts
     const stats = useMemo(() => {
@@ -142,10 +174,13 @@ const RecycleBin = ({ user }) => {
 
     // Selection handlers
     const handleSelectAll = () => {
-        if (selectedLeads.length === filteredLeads.length) {
-            setSelectedLeads([]);
+        const targetScope = isAdmin ? displayedLeads : filteredLeads;
+        const targetIds = targetScope.map(l => l.LeadID);
+        const allSelected = targetIds.length > 0 && targetIds.every(id => selectedLeads.includes(id));
+        if (allSelected) {
+            setSelectedLeads(prev => prev.filter(id => !targetIds.includes(id)));
         } else {
-            setSelectedLeads(filteredLeads.map(l => l.LeadID));
+            setSelectedLeads(prev => Array.from(new Set([...prev, ...targetIds])));
         }
     };
 
@@ -252,7 +287,7 @@ const RecycleBin = ({ user }) => {
 
     return (
         <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw', overflowX: 'hidden' }}>
-            <UserHeader user={user} title="Team Lead Management" />
+            <UserHeader user={user} title={isAdmin ? "Admin Control Center" : "Team Lead Management"} />
 
             <div className="page-main-container" style={{ padding: '24px 32px', maxWidth: '1440px', margin: '0 auto' }}>
                 {/* Navigation Back button */}
@@ -340,7 +375,7 @@ const RecycleBin = ({ user }) => {
                                         borderRadius: '8px',
                                         letterSpacing: '0.5px'
                                     }}>
-                                        Team Lead
+                                        {isAdmin ? 'Admin' : 'Team Lead'}
                                     </span>
                                 </div>
                                 <p style={{ color: '#64748b', fontSize: '0.92rem', margin: '4px 0 0 0' }}>
@@ -430,10 +465,11 @@ const RecycleBin = ({ user }) => {
                     </div>
                 </div>
 
-                {/* Search Bar */}
+                {/* Search Bar & Admin Filters */}
                 <div style={{
                     display: 'flex',
                     alignItems: 'center',
+                    flexWrap: 'wrap',
                     gap: '16px',
                     marginBottom: '20px'
                 }}>
@@ -445,7 +481,7 @@ const RecycleBin = ({ user }) => {
                         <Search size={18} color="#94a3b8" style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)' }} />
                         <input
                             type="text"
-                            placeholder="Search by name, company, phone, status..."
+                            placeholder={isAdmin ? "Search by name, phone, employee, status..." : "Search by name, company, phone, status..."}
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             style={{
@@ -461,6 +497,54 @@ const RecycleBin = ({ user }) => {
                             }}
                         />
                     </div>
+
+                    {isAdmin && (
+                        <>
+                            <select
+                                value={statusFilter}
+                                onChange={(e) => setStatusFilter(e.target.value)}
+                                style={{
+                                    padding: '12px 16px',
+                                    borderRadius: '12px',
+                                    border: '1px solid #cbd5e1',
+                                    background: 'white',
+                                    fontSize: '0.9rem',
+                                    fontWeight: '600',
+                                    color: '#334155',
+                                    cursor: 'pointer',
+                                    outline: 'none'
+                                }}
+                                title="Filter by Lead Status"
+                            >
+                                {uniqueStatuses.map(st => (
+                                    <option key={st} value={st}>
+                                        {st === 'All' ? 'All Statuses' : st}
+                                    </option>
+                                ))}
+                            </select>
+
+                            <select
+                                value={retentionFilter}
+                                onChange={(e) => setRetentionFilter(e.target.value)}
+                                style={{
+                                    padding: '12px 16px',
+                                    borderRadius: '12px',
+                                    border: '1px solid #cbd5e1',
+                                    background: 'white',
+                                    fontSize: '0.9rem',
+                                    fontWeight: '600',
+                                    color: '#334155',
+                                    cursor: 'pointer',
+                                    outline: 'none'
+                                }}
+                                title="Filter by Retention Period"
+                            >
+                                <option value="All">All Retention</option>
+                                <option value="30">30 Days Retention</option>
+                                <option value="15">15 Days Retention</option>
+                            </select>
+                        </>
+                    )}
                 </div>
 
                 {/* Batch Actions Bar (when leads selected) */}
@@ -598,7 +682,7 @@ const RecycleBin = ({ user }) => {
                                 userSelect: isDragging ? 'none' : 'auto'
                             }}
                         >
-                            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '1000px' }}>
+                            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: isAdmin ? '1180px' : '1000px' }}>
                                 <thead>
                                     <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
                                         <th style={{ padding: '16px 20px', width: '40px' }}>
@@ -607,7 +691,7 @@ const RecycleBin = ({ user }) => {
                                                 style={{ cursor: 'pointer', display: 'flex', alignItems: 'center' }}
                                                 title="Select all"
                                             >
-                                                {selectedLeads.length === filteredLeads.length && filteredLeads.length > 0 ? (
+                                                {(isAdmin ? displayedLeads : filteredLeads).length > 0 && (isAdmin ? displayedLeads : filteredLeads).every(l => selectedLeads.includes(l.LeadID)) ? (
                                                     <CheckSquare size={19} color="#10b981" />
                                                 ) : (
                                                     <Square size={19} color="#94a3b8" />
@@ -615,17 +699,27 @@ const RecycleBin = ({ user }) => {
                                             </div>
                                         </th>
                                         <th style={{ padding: '16px 16px', fontSize: '0.8rem', fontWeight: '700', color: '#475569', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                                            Lead Details
+                                            {isAdmin ? 'Lead Name' : 'Lead Details'}
                                         </th>
                                         <th style={{ padding: '16px 16px', fontSize: '0.8rem', fontWeight: '700', color: '#475569', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                                            Contact
+                                            {isAdmin ? 'Phone Number' : 'Contact'}
                                         </th>
+                                        {isAdmin && (
+                                            <th style={{ padding: '16px 16px', fontSize: '0.8rem', fontWeight: '700', color: '#475569', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                                Assigned Employee
+                                            </th>
+                                        )}
                                         <th style={{ padding: '16px 16px', fontSize: '0.8rem', fontWeight: '700', color: '#475569', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                                             Status
                                         </th>
                                         <th style={{ padding: '16px 16px', fontSize: '0.8rem', fontWeight: '700', color: '#475569', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                                             Deleted Date
                                         </th>
+                                        {isAdmin && (
+                                            <th style={{ padding: '16px 16px', fontSize: '0.8rem', fontWeight: '700', color: '#475569', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                                Retention Period
+                                            </th>
+                                        )}
                                         <th style={{ padding: '16px 16px', fontSize: '0.8rem', fontWeight: '700', color: '#475569', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                                             Expiry Date
                                         </th>
@@ -638,7 +732,7 @@ const RecycleBin = ({ user }) => {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {filteredLeads.map((lead, idx) => {
+                                    {displayedLeads.map((lead, idx) => {
                                         const isSelected = selectedLeads.includes(lead.LeadID);
                                         const remaining = Number(lead.RemainingDays);
                                         const isExpired = remaining <= 0;
@@ -688,6 +782,11 @@ const RecycleBin = ({ user }) => {
                                                         </div>
                                                     )}
                                                 </td>
+                                                {isAdmin && (
+                                                    <td style={{ padding: '16px 16px', fontSize: '0.88rem', color: '#334155', fontWeight: '600' }}>
+                                                        {lead.AssignedToName || <span style={{ color: '#94a3b8', fontWeight: '500' }}>Unassigned</span>}
+                                                    </td>
+                                                )}
                                                 <td style={{ padding: '16px 16px' }}>
                                                     <span style={{
                                                         display: 'inline-block',
@@ -709,6 +808,22 @@ const RecycleBin = ({ user }) => {
                                                         {lead.DeletedAt ? formatDateTimeIST(lead.DeletedAt).split(',')[1] : ''}
                                                     </div>
                                                 </td>
+                                                {isAdmin && (
+                                                    <td style={{ padding: '16px 16px' }}>
+                                                        <span style={{
+                                                            display: 'inline-block',
+                                                            padding: '4px 10px',
+                                                            borderRadius: '8px',
+                                                            fontSize: '0.78rem',
+                                                            fontWeight: '700',
+                                                            background: Number(lead.DeleteRetentionDays) === 15 ? '#fefce8' : '#eff6ff',
+                                                            color: Number(lead.DeleteRetentionDays) === 15 ? '#854d0e' : '#1d4ed8',
+                                                            border: Number(lead.DeleteRetentionDays) === 15 ? '1px solid #fef08a' : '1px solid #bfdbfe'
+                                                        }}>
+                                                            {Number(lead.DeleteRetentionDays) === 15 ? '15 Days' : '30 Days'}
+                                                        </span>
+                                                    </td>
+                                                )}
                                                 <td style={{ padding: '16px 16px', fontSize: '0.85rem', color: '#334155' }}>
                                                     <div style={{ fontWeight: '600' }}>
                                                         {formatDateIST(lead.DeleteExpiryDate)}
@@ -811,6 +926,169 @@ const RecycleBin = ({ user }) => {
                         </div>
                     )}
                 </div>
+
+                {/* Pagination Controls (Admin) */}
+                {isAdmin && filteredLeads.length > 0 && (
+                    <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: '16px',
+                        padding: '16px 20px',
+                        background: 'white',
+                        borderRadius: '14px',
+                        marginTop: '16px',
+                        border: '1px solid #e2e8f0',
+                        boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+                    }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: '500' }}>
+                                Showing <strong style={{ color: '#1e293b' }}>{filteredLeads.length === 0 ? 0 : startIndex + 1}</strong> to <strong style={{ color: '#1e293b' }}>{endIndex}</strong> of <strong style={{ color: '#1e293b' }}>{filteredLeads.length}</strong> records
+                            </span>
+
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <span style={{ fontSize: '0.82rem', color: '#94a3b8' }}>Per page:</span>
+                                <select
+                                    value={pageSize}
+                                    onChange={e => {
+                                        const newSize = e.target.value === 'all' ? 'all' : Number(e.target.value);
+                                        setPageSize(newSize);
+                                        setCurrentPage(1);
+                                    }}
+                                    style={{
+                                        padding: '6px 10px',
+                                        borderRadius: '8px',
+                                        border: '1px solid #cbd5e1',
+                                        background: '#f8fafc',
+                                        fontSize: '0.82rem',
+                                        fontWeight: '600',
+                                        color: '#334155',
+                                        cursor: 'pointer'
+                                    }}
+                                >
+                                    <option value={10}>10</option>
+                                    <option value={25}>25</option>
+                                    <option value={50}>50</option>
+                                    <option value={100}>100</option>
+                                    <option value="all">All</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        {pageSize !== 'all' && totalPages > 1 && (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <button
+                                    type="button"
+                                    onClick={() => setCurrentPage(1)}
+                                    disabled={safeCurrentPage === 1}
+                                    style={{
+                                        padding: '6px 10px',
+                                        borderRadius: '8px',
+                                        border: '1px solid #e2e8f0',
+                                        background: safeCurrentPage === 1 ? '#f8fafc' : 'white',
+                                        color: safeCurrentPage === 1 ? '#cbd5e1' : '#475569',
+                                        cursor: safeCurrentPage === 1 ? 'not-allowed' : 'pointer',
+                                        display: 'flex',
+                                        alignItems: 'center'
+                                    }}
+                                    title="First Page"
+                                >
+                                    <ChevronsLeft size={16} />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                    disabled={safeCurrentPage === 1}
+                                    style={{
+                                        padding: '6px 10px',
+                                        borderRadius: '8px',
+                                        border: '1px solid #e2e8f0',
+                                        background: safeCurrentPage === 1 ? '#f8fafc' : 'white',
+                                        color: safeCurrentPage === 1 ? '#cbd5e1' : '#475569',
+                                        cursor: safeCurrentPage === 1 ? 'not-allowed' : 'pointer',
+                                        display: 'flex',
+                                        alignItems: 'center'
+                                    }}
+                                    title="Previous Page"
+                                >
+                                    <ChevronLeft size={16} />
+                                </button>
+
+                                {(() => {
+                                    const pages = [];
+                                    const maxVisible = 5;
+                                    let startPage = Math.max(1, safeCurrentPage - Math.floor(maxVisible / 2));
+                                    let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+                                    if (endPage - startPage + 1 < maxVisible) {
+                                        startPage = Math.max(1, endPage - maxVisible + 1);
+                                    }
+                                    for (let i = startPage; i <= endPage; i++) {
+                                        pages.push(
+                                            <button
+                                                key={i}
+                                                type="button"
+                                                onClick={() => setCurrentPage(i)}
+                                                style={{
+                                                    minWidth: '34px',
+                                                    height: '34px',
+                                                    padding: '0 8px',
+                                                    borderRadius: '8px',
+                                                    border: safeCurrentPage === i ? '1px solid #10b981' : '1px solid #e2e8f0',
+                                                    background: safeCurrentPage === i ? '#10b981' : 'white',
+                                                    color: safeCurrentPage === i ? 'white' : '#475569',
+                                                    fontWeight: '700',
+                                                    fontSize: '0.84rem',
+                                                    cursor: 'pointer'
+                                                }}
+                                            >
+                                                {i}
+                                            </button>
+                                        );
+                                    }
+                                    return pages;
+                                })()}
+
+                                <button
+                                    type="button"
+                                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                                    disabled={safeCurrentPage === totalPages}
+                                    style={{
+                                        padding: '6px 10px',
+                                        borderRadius: '8px',
+                                        border: '1px solid #e2e8f0',
+                                        background: safeCurrentPage === totalPages ? '#f8fafc' : 'white',
+                                        color: safeCurrentPage === totalPages ? '#cbd5e1' : '#475569',
+                                        cursor: safeCurrentPage === totalPages ? 'not-allowed' : 'pointer',
+                                        display: 'flex',
+                                        alignItems: 'center'
+                                    }}
+                                    title="Next Page"
+                                >
+                                    <ChevronRight size={16} />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setCurrentPage(totalPages)}
+                                    disabled={safeCurrentPage === totalPages}
+                                    style={{
+                                        padding: '6px 10px',
+                                        borderRadius: '8px',
+                                        border: '1px solid #e2e8f0',
+                                        background: safeCurrentPage === totalPages ? '#f8fafc' : 'white',
+                                        color: safeCurrentPage === totalPages ? '#cbd5e1' : '#475569',
+                                        cursor: safeCurrentPage === totalPages ? 'not-allowed' : 'pointer',
+                                        display: 'flex',
+                                        alignItems: 'center'
+                                    }}
+                                    title="Last Page"
+                                >
+                                    <ChevronsRight size={16} />
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                )}
             </div>
 
             {/* Confirmation Modals */}

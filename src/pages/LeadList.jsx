@@ -470,6 +470,7 @@ const LeadList = ({ user, isMyCreated }) => {
     const isCE = user?.role === 'Call Executive' || user?.Role === 'Call Executive';
     const isTL = user?.role === 'Team Lead' || user?.Role === 'Team Lead';
     const isAdmin = user?.role === 'Admin' || user?.Role === 'Admin';
+    const usesRecycleBin = isTL || isAdmin;
 
     const [dateFilterMode, setDateFilterMode] = useState(() => {
         try {
@@ -1006,7 +1007,7 @@ const LeadList = ({ user, isMyCreated }) => {
                 },
                 body: JSON.stringify({ 
                     leadIds: selectedLeads,
-                    retentionDays: isTL ? retentionDays : undefined
+                    retentionDays: usesRecycleBin ? retentionDays : undefined
                 })
             });
             const data = await res.json();
@@ -1291,6 +1292,27 @@ const LeadList = ({ user, isMyCreated }) => {
                         <button className="btn-primary" onClick={() => navigate(user?.role === 'Field Executive' ? '/leads/walk-in?from=leads' : '/leads/new?from=leads', { state: { from: isMyCreated ? '/leads/my-created' : '/leads' } })}>
                             {user?.role === 'Field Executive' ? '+ Walk-in Lead' : '+ New Lead'}
                         </button>
+                        {isAdmin && (
+                            <button
+                                type="button"
+                                onClick={() => navigate('/leads/recycle-bin', { state: { from: isMyCreated ? '/leads/my-created' : '/leads' } })}
+                                style={{
+                                    background: '#f0fdf4',
+                                    color: '#047857',
+                                    border: '1px solid #bbf7d0',
+                                    padding: '10px 16px',
+                                    borderRadius: '8px',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '8px',
+                                    fontWeight: '700'
+                                }}
+                                title="Open Recycle Bin"
+                            >
+                                <RotateCcw size={16} color="#10b981" /> Recycle Bin
+                            </button>
+                        )}
                         {(isCE || (isFE && isMyCreated)) && (
                             <div style={{ position: 'relative', overflow: 'hidden', display: 'inline-block' }}>
                                 <input
@@ -3074,20 +3096,20 @@ const LeadList = ({ user, isMyCreated }) => {
                     }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '20px' }}>
                             <div style={{
-                                background: isTL ? '#ecfdf5' : '#fee2e2',
-                                color: isTL ? '#059669' : '#ef4444',
+                                background: usesRecycleBin ? '#ecfdf5' : '#fee2e2',
+                                color: usesRecycleBin ? '#059669' : '#ef4444',
                                 padding: '12px',
                                 borderRadius: '50%',
                                 flexShrink: 0
                             }}>
-                                {isTL ? <RotateCcw size={26} /> : <AlertTriangle size={26} />}
+                                {usesRecycleBin ? <RotateCcw size={26} /> : <AlertTriangle size={26} />}
                             </div>
                             <h2 style={{ fontSize: '1.3rem', color: '#0f172a', margin: 0 }}>
-                                {isTL ? 'Move to Recycle Bin' : 'Delete Selected Leads'}
+                                {usesRecycleBin ? 'Move to Recycle Bin' : 'Delete Selected Leads'}
                             </h2>
                         </div>
-                        <p style={{ color: '#475569', fontSize: '0.95rem', lineHeight: '1.6', marginBottom: isTL ? '16px' : '24px' }}>
-                            {isTL ? (
+                        <p style={{ color: '#475569', fontSize: '0.95rem', lineHeight: '1.6', marginBottom: usesRecycleBin ? '16px' : '24px' }}>
+                            {usesRecycleBin ? (
                                 <>
                                     Are you sure you want to move <strong>{selectedLeads.length} lead{selectedLeads.length > 1 ? 's' : ''}</strong> to the Recycle Bin?
                                 </>
@@ -3098,7 +3120,7 @@ const LeadList = ({ user, isMyCreated }) => {
                             )}
                         </p>
 
-                        {isTL && (
+                        {usesRecycleBin && (
                             <div style={{
                                 background: '#f8fafc',
                                 padding: '16px',
@@ -3172,7 +3194,7 @@ const LeadList = ({ user, isMyCreated }) => {
                             <button
                                 onClick={handleDeleteSelected}
                                 style={{
-                                    background: isTL ? '#10b981' : '#ef4444',
+                                    background: usesRecycleBin ? '#10b981' : '#ef4444',
                                     color: 'white',
                                     border: 'none',
                                     padding: '12px 24px',
@@ -3184,8 +3206,8 @@ const LeadList = ({ user, isMyCreated }) => {
                                     gap: '8px'
                                 }}
                             >
-                                {isTL ? <RotateCcw size={16} /> : <Trash2 size={16} />}
-                                {isTL ? 'Move to Recycle Bin' : 'Yes, Delete'}
+                                {usesRecycleBin ? <RotateCcw size={16} /> : <Trash2 size={16} />}
+                                {usesRecycleBin ? 'Move to Recycle Bin' : 'Yes, Delete'}
                             </button>
                         </div>
                     </div>
