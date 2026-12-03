@@ -1752,50 +1752,77 @@ const LeadList = ({ user, isMyCreated }) => {
                         </div>
                     ) : (
                         (isTL || isFE || isAdmin) && (
-                            <div style={{ position: 'relative', minWidth: '160px', flex: '0 1 auto', display: 'flex', alignItems: 'center' }}>
-                                <div style={{ position: 'relative', width: '100%' }}>
-                                    <Calendar size={16} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
-                                    <input
-                                        type="date"
-                                        className="input-field"
-                                        title="Filter by Date"
-                                        placeholder="Filter by Date"
-                                        style={{ width: '100%', boxSizing: 'border-box', paddingLeft: '40px', paddingRight: singleDate ? '34px' : '14px', background: 'white', boxShadow: '0 2px 8px rgba(0,0,0,0.02)', fontSize: '0.85rem' }}
-                                        value={singleDate}
-                                        onChange={e => {
-                                            setSingleDate(e.target.value);
-                                            if (e.target.value) {
-                                                setFromDate('');
-                                                setToDate('');
-                                            }
-                                        }}
-                                    />
-                                    {singleDate && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setSingleDate('')}
-                                            title="Clear date filter"
-                                            style={{
-                                                position: 'absolute',
-                                                right: '10px',
-                                                top: '50%',
-                                                transform: 'translateY(-50%)',
-                                                background: 'none',
-                                                border: 'none',
-                                                cursor: 'pointer',
-                                                color: '#64748b',
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                justifyContent: 'center',
-                                                padding: 0
+                            <div className="tl-date-select-row" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flex: '0 1 auto' }}>
+                                <div className="tl-date-picker-wrap" style={{ position: 'relative', minWidth: '160px', flex: '1 1 auto', display: 'flex', alignItems: 'center' }}>
+                                    <div style={{ position: 'relative', width: '100%' }}>
+                                        <Calendar size={16} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
+                                        <input
+                                            type="date"
+                                            className="input-field"
+                                            title="Filter by Date"
+                                            placeholder="Filter by Date"
+                                            style={{ width: '100%', boxSizing: 'border-box', paddingLeft: '40px', paddingRight: singleDate ? '34px' : '14px', background: 'white', boxShadow: '0 2px 8px rgba(0,0,0,0.02)', fontSize: '0.85rem' }}
+                                            value={singleDate}
+                                            onChange={e => {
+                                                setSingleDate(e.target.value);
+                                                if (e.target.value) {
+                                                    setFromDate('');
+                                                    setToDate('');
+                                                }
                                             }}
-                                            onMouseEnter={e => { e.currentTarget.style.color = '#ef4444'; }}
-                                            onMouseLeave={e => { e.currentTarget.style.color = '#64748b'; }}
-                                        >
-                                            <X size={15} />
-                                        </button>
-                                    )}
+                                        />
+                                        {singleDate && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setSingleDate('')}
+                                                title="Clear date filter"
+                                                style={{
+                                                    position: 'absolute',
+                                                    right: '10px',
+                                                    top: '50%',
+                                                    transform: 'translateY(-50%)',
+                                                    background: 'none',
+                                                    border: 'none',
+                                                    cursor: 'pointer',
+                                                    color: '#64748b',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    padding: 0
+                                                }}
+                                                onMouseEnter={e => { e.currentTarget.style.color = '#ef4444'; }}
+                                                onMouseLeave={e => { e.currentTarget.style.color = '#64748b'; }}
+                                            >
+                                                <X size={15} />
+                                            </button>
+                                        )}
+                                    </div>
                                 </div>
+
+                                <button
+                                    type="button"
+                                    onClick={handleToggleSelectMode}
+                                    style={{
+                                        background: selectMode ? '#4338ca' : '#6366f1',
+                                        color: 'white',
+                                        border: 'none',
+                                        padding: '10px 18px',
+                                        borderRadius: '8px',
+                                        cursor: 'pointer',
+                                        fontWeight: '700',
+                                        fontSize: '0.85rem',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '6px',
+                                        whiteSpace: 'nowrap',
+                                        flexShrink: 0,
+                                        boxShadow: selectMode ? '0 2px 8px rgba(67, 56, 202, 0.4)' : '0 2px 6px rgba(99,102,241,0.25)',
+                                        transition: 'all 0.15s ease'
+                                    }}
+                                    title={selectMode ? 'Exit Selection Mode' : 'Enable Selection Mode'}
+                                >
+                                    <CheckSquare size={16} /> {selectMode ? 'Deselect' : 'Select'}
+                                </button>
                             </div>
                         )
                     )}
@@ -1834,8 +1861,8 @@ const LeadList = ({ user, isMyCreated }) => {
                         </div>
                     )}
 
-                    {/* Team Lead, Field Executive & Admin Standalone Select Button */}
-                    {(isTL || isFE || isAdmin) && (
+                    {/* Field Executive Walk-in Standalone Select Button */}
+                    {(isFE && isMyCreated) && (
                         <button
                             type="button"
                             onClick={handleToggleSelectMode}

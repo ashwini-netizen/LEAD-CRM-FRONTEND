@@ -609,6 +609,25 @@ div:has(> table)>table {
         width: 100% !important;
     }
 
+    .responsive-filter-bar>.tl-date-select-row {
+        display: flex !important;
+        align-items: center !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        gap: 8px !important;
+    }
+
+    .tl-date-select-row>.tl-date-picker-wrap {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        width: auto !important;
+    }
+
+    .tl-date-select-row>button {
+        flex: 0 0 auto !important;
+        width: auto !important;
+    }
+
     /* Override padding for forms or cards */
     .glass-card {
         padding: 16px !important;
