@@ -1516,10 +1516,11 @@ const LeadList = ({ user, isMyCreated }) => {
 
                 {/* Search Bar, Date Filter, Status Filter, and Custom Record Range Selection */}
                 <div className="responsive-filter-bar" style={{ marginBottom: '16px', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
-                    <div style={{ position: 'relative', flex: '1 1 200px', minWidth: '180px' }}>
-                        <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+                    <div className="lead-db-search-wrapper" style={{ position: 'relative', flex: '1 1 200px', minWidth: '180px' }}>
+                        <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
                         <input
                             className="search-input"
+                            style={{ width: '100%', boxSizing: 'border-box', display: 'block' }}
                             placeholder="Search leads by name, phone, company, or service..."
                             value={search}
                             onChange={e => setSearch(stripEmojis(e.target.value))}

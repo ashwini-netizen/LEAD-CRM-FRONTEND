@@ -547,6 +547,11 @@ div:has(> table) > table {
         min-width: 0 !important;
     }
 
+    .responsive-filter-bar > .lead-db-search-wrapper {
+        flex: 0 0 auto !important;
+        height: auto !important;
+    }
+
     /* Override padding for forms or cards */
     .glass-card {
         padding: 16px !important;
