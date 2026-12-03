@@ -48,23 +48,42 @@
   "license": "ISC",
   "build": {
     "appId": "com.lm.crm",
-    "productName": "LM-CRM",
+    "productName": "CRM Application",
     "directories": {
       "output": "dist-electron"
     },
     "files": [
       "dist/**/*",
       "electron/**/*",
+      "build/icon.png",
       "package.json"
     ],
     "win": {
-      "target": "nsis",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "build/icon.png"
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "CRM Setup.${ext}",
+      "shortcutName": "CRM Application"
     },
-    "icon": "src/assets/logo.png"
+    "portable": {
+      "artifactName": "CRM Portable.${ext}"
+    },
+    "icon": "build/icon.png"
   }
 }
