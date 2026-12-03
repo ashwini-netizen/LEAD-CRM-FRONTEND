@@ -1863,9 +1863,9 @@ const LeadList = ({ user, isMyCreated }) => {
 
                     {/* Call Executive Date Filter: Dropdown Mode (Single Date / Date Range) */}
                     {!isTL && !isFE && !isAdmin && (
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flex: '0 0 auto' }}>
+                        <div className="ce-date-filter-wrapper" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flex: '0 0 auto' }}>
                             {/* Mode Dropdown */}
-                            <div style={{ minWidth: '125px', flex: '0 0 auto' }}>
+                            <div className={`ce-date-mode-wrap ${dateFilterMode === 'range' ? 'ce-date-mode-range' : ''}`} style={{ minWidth: '125px', flex: '0 0 auto' }}>
                                 <select
                                     className="input-field"
                                     style={{
@@ -1897,7 +1897,7 @@ const LeadList = ({ user, isMyCreated }) => {
 
                             {/* Single Date Picker */}
                             {dateFilterMode === 'single' && (
-                                <div style={{ position: 'relative', width: '150px', flex: '0 0 auto', display: 'flex', alignItems: 'center' }}>
+                                <div className="ce-single-date-wrap" style={{ position: 'relative', width: '150px', flex: '0 0 auto', display: 'flex', alignItems: 'center' }}>
                                     <div style={{ position: 'relative', width: '100%' }}>
                                         <Calendar size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
                                         <input
@@ -1942,8 +1942,8 @@ const LeadList = ({ user, isMyCreated }) => {
 
                             {/* Date Range Picker */}
                             {dateFilterMode === 'range' && (
-                                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flex: '0 0 auto' }}>
-                                    <div style={{ position: 'relative', width: '135px' }}>
+                                <div className="ce-date-range-group" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flex: '0 0 auto' }}>
+                                    <div className="ce-date-range-box" style={{ position: 'relative', width: '135px' }}>
                                         <Calendar size={15} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
                                         <input
                                             type="date"
@@ -1958,7 +1958,7 @@ const LeadList = ({ user, isMyCreated }) => {
                                         />
                                     </div>
                                     <span style={{ color: '#94a3b8', fontSize: '0.82rem', fontWeight: '700' }}>–</span>
-                                    <div style={{ position: 'relative', width: '135px' }}>
+                                    <div className="ce-date-range-box" style={{ position: 'relative', width: '135px' }}>
                                         <Calendar size={15} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
                                         <input
                                             type="date"
