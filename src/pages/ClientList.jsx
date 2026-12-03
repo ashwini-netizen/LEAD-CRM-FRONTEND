@@ -49,7 +49,7 @@ const ClientList = ({ user }) => {
             <div className="client-list-container">
                 <button onClick={() => navigate('/dashboard')} className="btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '20px', width: 'fit-content' }}><ArrowLeft size={18} /> Back to Dashboard</button>
                 <header className="client-list-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
-                    <div>
+                    <div style={{ minWidth: 0, flex: '1 1 auto' }}>
                         <h1 className="client-list-title" style={{ color: '#1e293b', margin: 0, marginBottom: '4px', borderLeft: '6px solid #6366f1', paddingLeft: '20px' }}>Client List</h1>
                         <p className="client-list-subtitle" style={{ color: '#64748b', marginTop: '0', paddingLeft: '26px', margin: 0, fontSize: '0.9rem' }}>Manage all successfully converted and partially paid leads (Clients).</p>
                     </div>
@@ -204,28 +204,34 @@ const ClientList = ({ user }) => {
                         padding-top: 16px;
                     }
                     .client-list-header {
-                        flex-direction: column;
-                        gap: 8px;
-                        margin-bottom: 20px;
+                        flex-direction: row !important;
+                        align-items: center !important;
+                        justify-content: space-between !important;
+                        flex-wrap: nowrap !important;
+                        gap: 12px !important;
+                        margin-bottom: 20px !important;
                     }
                     .client-list-title {
-                        font-size: 1.8rem !important;
+                        font-size: 1.55rem !important;
+                        padding-left: 14px !important;
                     }
                     .client-list-subtitle {
                         display: none; /* Hide subtitle on mobile to save vertical screen space */
                     }
                     .total-clients-card {
-                        position: absolute;
-                        top: 0;
-                        right: 0;
-                        padding: 8px 16px;
+                        position: static !important;
+                        width: auto !important;
+                        flex-shrink: 0 !important;
+                        margin-left: auto !important;
+                        padding: 8px 14px !important;
                         border-radius: 12px;
                     }
                     .total-clients-label {
-                        font-size: 0.65rem !important;
+                        font-size: 0.7rem !important;
+                        white-space: nowrap;
                     }
                     .total-clients-value {
-                        font-size: 1.2rem !important;
+                        font-size: 1.1rem !important;
                     }
                 }
             `}</style>

@@ -753,8 +753,7 @@ div:has(> table)>table {
 /* Global Mobile Layout Fixes Phase 2 */
 @media (max-width: 768px) {
 
-    .responsive-header,
-    .client-list-header {
+    .responsive-header {
         flex-direction: column !important;
         align-items: flex-start !important;
         gap: 16px !important;
@@ -762,9 +761,7 @@ div:has(> table)>table {
     }
 
     .responsive-header>div,
-    .responsive-header>button,
-    .client-list-header>div,
-    .client-list-header>button {
+    .responsive-header>button {
         width: 100% !important;
         max-width: 100% !important;
         justify-content: flex-start !important;
