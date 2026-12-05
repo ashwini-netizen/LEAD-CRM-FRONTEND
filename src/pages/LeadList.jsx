@@ -1,15 +1,17 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
-import { Eye, Edit, Search, Loader, RefreshCw, FileText, Upload, Download, ArrowLeft, Calendar, Trash2, AlertTriangle, CheckSquare, Square, X, FileSpreadsheet, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Check, RotateCcw, UserPlus } from 'lucide-react';
+import { Eye, Edit, Search, Loader, RefreshCw, FileText, Upload, Download, ArrowLeft, Calendar, Trash2, AlertTriangle, CheckSquare, Square, X, FileSpreadsheet, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Check, RotateCcw, UserPlus, CheckCircle2 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
+import { Filesystem, Directory } from '@capacitor/filesystem';
 import { savePDF } from '../utils/pdfDownload';
 import UserHeader from '../components/UserHeader';
 import AssignModal from '../components/AssignModal';
 import { stripEmojis } from '../utils/stringUtils';
 import { formatCleanTime } from '../utils/notificationSync';
 import { useDraggableScroll } from '../hooks/useDraggableScroll';
+import { parseAndValidateExcelLeads, buildImportCsvText } from '../utils/leadExcelImport';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
@@ -470,6 +472,7 @@ const LeadList = ({ user, isMyCreated }) => {
     const isCE = user?.role === 'Call Executive' || user?.Role === 'Call Executive';
     const isTL = user?.role === 'Team Lead' || user?.Role === 'Team Lead';
     const isAdmin = user?.role === 'Admin' || user?.Role === 'Admin';
+    const isTLLeadDatabase = isTL && !isMyCreated;
     const usesRecycleBin = isTL || isAdmin;
 
     const [dateFilterMode, setDateFilterMode] = useState(() => {
@@ -527,6 +530,7 @@ const LeadList = ({ user, isMyCreated }) => {
     const [exportScope, setExportScope] = useState('filtered');
     const [exporting, setExporting] = useState(false);
     const [assigningLead, setAssigningLead] = useState(null);
+    const [tlImportResult, setTlImportResult] = useState(null);
 
     const handleAssignSuccess = (leadId, execId, execName, execRole) => {
         setLeads(prev => prev.map(l => l.LeadID === leadId ? {
@@ -669,6 +673,149 @@ const LeadList = ({ user, isMyCreated }) => {
         }
     };
 
+    const handleTeamLeadExcelImport = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const lowerName = file.name.toLowerCase();
+        if (!lowerName.endsWith('.xlsx') && !lowerName.endsWith('.xls')) {
+            setTlImportResult({
+                type: 'error',
+                title: 'Invalid File Type',
+                message: 'Please select a valid Excel file (.xlsx or .xls).',
+                totalRows: 0,
+                importedCount: 0,
+                duplicateRows: [],
+                invalidRows: []
+            });
+            e.target.value = '';
+            return;
+        }
+
+        const confirm = window.confirmDialog
+            ? await window.confirmDialog(`Are you sure you want to import leads from "${file.name}"?`, 'Import', 'Cancel')
+            : window.confirm(`Are you sure you want to import leads from "${file.name}"?`);
+
+        if (!confirm) {
+            e.target.value = '';
+            return;
+        }
+
+        setImporting(true);
+        try {
+            const buffer = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (event) => resolve(event.target.result);
+                reader.onerror = (err) => reject(err);
+                reader.readAsArrayBuffer(file);
+            });
+
+            const workbook = XLSX.read(buffer, { type: 'array' });
+            const firstSheetName = workbook.SheetNames[0];
+            if (!firstSheetName) {
+                throw new Error('The uploaded Excel file has no worksheets.');
+            }
+            const sheet = workbook.Sheets[firstSheetName];
+            const rawRows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+
+            const token = localStorage.getItem('crm_token') || '';
+            let latestLeads = leads;
+            try {
+                const latestRes = await fetch(`${API_URL}/api/leads`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                if (latestRes.ok) {
+                    const fresh = await latestRes.json();
+                    if (Array.isArray(fresh)) latestLeads = fresh;
+                }
+            } catch {
+                // Fall back to already loaded leads if refresh check fails
+            }
+
+            const { totalNonEmptyRows, validLeads, duplicateRows, invalidRows } = parseAndValidateExcelLeads(rawRows, latestLeads);
+
+            if (totalNonEmptyRows === 0) {
+                setTlImportResult({
+                    type: 'error',
+                    title: 'No Records Found',
+                    message: 'The uploaded Excel sheet is empty or has no lead rows.',
+                    totalRows: 0,
+                    importedCount: 0,
+                    duplicateRows: [],
+                    invalidRows: []
+                });
+                return;
+            }
+
+            if (validLeads.length === 0) {
+                setTlImportResult({
+                    type: 'error',
+                    title: 'Import Blocked — No Valid New Leads',
+                    message: 'All rows were skipped because they failed validation or were duplicates.',
+                    totalRows: totalNonEmptyRows,
+                    importedCount: 0,
+                    duplicateRows,
+                    invalidRows
+                });
+                return;
+            }
+
+            const BATCH_SIZE = 200;
+            let totalImported = 0;
+            for (let i = 0; i < validLeads.length; i += BATCH_SIZE) {
+                const chunk = validLeads.slice(i, i + BATCH_SIZE);
+                const csvText = buildImportCsvText(chunk);
+                const res = await fetch(`${API_URL}/api/leads/import`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ csvText, filename: file.name })
+                });
+
+                const text = await res.text();
+                let data;
+                try {
+                    data = JSON.parse(text);
+                } catch {
+                    throw new Error(`Server returned an invalid response. Snippet: "${text.substring(0, 100)}"`);
+                }
+                if (!res.ok) throw new Error(data.message || 'Import failed');
+
+                const countMatch = String(data.message || '').match(/(\d+)/);
+                totalImported += countMatch ? parseInt(countMatch[1], 10) : chunk.length;
+            }
+
+            leadsCache.data = null;
+            fetchLeads(true);
+
+            const hasSkipped = duplicateRows.length > 0 || invalidRows.length > 0;
+            setTlImportResult({
+                type: hasSkipped ? 'warning' : 'success',
+                title: hasSkipped ? 'Import Completed with Skipped Rows' : 'Leads Imported Successfully',
+                message: `Successfully imported ${totalImported} new lead${totalImported === 1 ? '' : 's'} from "${file.name}".`,
+                totalRows: totalNonEmptyRows,
+                importedCount: totalImported,
+                duplicateRows,
+                invalidRows
+            });
+        } catch (err) {
+            setTlImportResult({
+                type: 'error',
+                title: 'Import Failed',
+                message: err.message || 'Failed to read or import the Excel file.',
+                totalRows: 0,
+                importedCount: 0,
+                duplicateRows: [],
+                invalidRows: []
+            });
+        } finally {
+            setImporting(false);
+            e.target.value = '';
+        }
+    };
+
     const toggleSelectLead = (leadId) => {
         if (isCE && activeRange) {
             const leadIndex = filtered.findIndex(l => l.LeadID === leadId);
@@ -779,7 +926,26 @@ const LeadList = ({ user, isMyCreated }) => {
                 XLSX.utils.book_append_sheet(workbook, worksheet, isMyCreated ? (isFE ? 'Walk-in Leads' : 'My Created Leads') : 'Leads');
 
                 const filename = `${filePrefix}_Export_${exportScope}${dateSuffix}_${dateStr}.xlsx`;
-                XLSX.writeFile(workbook, filename);
+                if (window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() !== 'web') {
+                    const wbBase64 = XLSX.write(workbook, { bookType: 'xlsx', type: 'base64' });
+                    try {
+                        const permResult = await Filesystem.checkPermissions();
+                        if (permResult.publicStorage !== 'granted') {
+                            await Filesystem.requestPermissions();
+                        }
+                    } catch {
+                        // Proceed with Directory.Documents write on modern Android scoped storage
+                    }
+                    await Filesystem.writeFile({
+                        path: filename,
+                        data: wbBase64,
+                        directory: Directory.Documents,
+                        recursive: true
+                    });
+                    alert(`Excel exported to Documents folder:\n${filename}`);
+                } else {
+                    XLSX.writeFile(workbook, filename);
+                }
                 setShowExportModal(false);
             } else {
                 // PDF Export
@@ -1285,7 +1451,7 @@ const LeadList = ({ user, isMyCreated }) => {
                     <h1>{user?.role === 'Field Executive' && !isMyCreated ? 'Assigned Meetings Leads' : (isMyCreated ? (user?.role === 'Field Executive' ? 'Walk-in Leads List' : 'My Created Leads') : 'Lead Database')}
                         <span style={{ fontSize: '0.9rem', color: '#64748b', marginLeft: '12px', fontWeight: '500' }}>{filtered.length} total</span>
                     </h1>
-                    <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
                         <button onClick={fetchLeads} style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.3)', padding: '10px 14px', borderRadius: '8px', cursor: 'pointer' }}>
                             <RefreshCw size={16} />
                         </button>
@@ -1374,6 +1540,74 @@ const LeadList = ({ user, isMyCreated }) => {
                             >
                                 <Download size={16} /> Export
                             </button>
+                        )}
+                        {isTLLeadDatabase && (
+                            <>
+                                <div style={{ position: 'relative', overflow: 'hidden', display: 'inline-block' }}>
+                                    <input
+                                        type="file"
+                                        id="tlExcelImport"
+                                        accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                                        style={{
+                                            position: 'absolute',
+                                            top: 0,
+                                            left: 0,
+                                            width: '100%',
+                                            height: '100%',
+                                            opacity: 0,
+                                            cursor: importing ? 'not-allowed' : 'pointer',
+                                            zIndex: 10,
+                                            pointerEvents: importing ? 'none' : 'auto'
+                                        }}
+                                        onChange={handleTeamLeadExcelImport}
+                                    />
+                                    <button
+                                        type="button"
+                                        disabled={importing}
+                                        style={{
+                                            background: 'rgba(16,185,129,0.1)',
+                                            color: '#10b981',
+                                            border: '1px solid rgba(16,185,129,0.3)',
+                                            padding: '10px 16px',
+                                            borderRadius: '8px',
+                                            cursor: importing ? 'not-allowed' : 'pointer',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '8px',
+                                            fontWeight: '600',
+                                            whiteSpace: 'nowrap'
+                                        }}
+                                        title="Import Leads from Excel (.xlsx / .xls)"
+                                    >
+                                        {importing ? <Loader size={16} className="spin" /> : <Upload size={16} />}
+                                        {importing ? 'Importing...' : 'Import'}
+                                    </button>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setExportFormat('excel');
+                                        setExportScope((search || (!isAllStatus) || fromDate || toDate || singleDate || viewFilter !== 'All') ? 'filtered' : 'all');
+                                        setShowExportModal(true);
+                                    }}
+                                    style={{
+                                        background: 'rgba(99,102,241,0.1)',
+                                        color: '#6366f1',
+                                        border: '1px solid rgba(99,102,241,0.3)',
+                                        padding: '10px 16px',
+                                        borderRadius: '8px',
+                                        cursor: 'pointer',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '8px',
+                                        fontWeight: '600',
+                                        whiteSpace: 'nowrap'
+                                    }}
+                                    title="Export Lead Database to Excel"
+                                >
+                                    <Download size={16} /> Export
+                                </button>
+                            </>
                         )}
 
                     </div>
@@ -2875,8 +3109,8 @@ const LeadList = ({ user, isMyCreated }) => {
                 </div>
             )}
 
-            {/* Export Modal - For Call Executive & Field Executive */}
-            {(isCE || isFE) && showExportModal && (
+            {/* Export Modal - For Call Executive, Field Executive & Team Lead Lead Database */}
+            {(isCE || isFE || isTLLeadDatabase) && showExportModal && (
                 <div style={{
                     position: 'fixed',
                     top: 0,
@@ -2927,7 +3161,7 @@ const LeadList = ({ user, isMyCreated }) => {
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '700', color: '#64748b', textTransform: 'uppercase', marginBottom: '8px', letterSpacing: '0.5px' }}>
                                 Export Format
                             </label>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: isTLLeadDatabase ? '1fr' : '1fr 1fr', gap: '12px' }}>
                                 <button
                                     type="button"
                                     onClick={() => setExportFormat('excel')}
@@ -2949,27 +3183,29 @@ const LeadList = ({ user, isMyCreated }) => {
                                 >
                                     <FileSpreadsheet size={18} /> Excel (.xlsx)
                                 </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setExportFormat('pdf')}
-                                    style={{
-                                        padding: '12px',
-                                        borderRadius: '12px',
-                                        border: `2px solid ${exportFormat === 'pdf' ? '#ef4444' : '#e2e8f0'}`,
-                                        background: exportFormat === 'pdf' ? 'rgba(239, 68, 68, 0.08)' : '#ffffff',
-                                        color: exportFormat === 'pdf' ? '#dc2626' : '#475569',
-                                        fontWeight: '700',
-                                        cursor: 'pointer',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        gap: '8px',
-                                        fontSize: '0.9rem',
-                                        transition: 'all 0.15s ease'
-                                    }}
-                                >
-                                    <FileText size={18} /> PDF (.pdf)
-                                </button>
+                                {!isTLLeadDatabase && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setExportFormat('pdf')}
+                                        style={{
+                                            padding: '12px',
+                                            borderRadius: '12px',
+                                            border: `2px solid ${exportFormat === 'pdf' ? '#ef4444' : '#e2e8f0'}`,
+                                            background: exportFormat === 'pdf' ? 'rgba(239, 68, 68, 0.08)' : '#ffffff',
+                                            color: exportFormat === 'pdf' ? '#dc2626' : '#475569',
+                                            fontWeight: '700',
+                                            cursor: 'pointer',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            gap: '8px',
+                                            fontSize: '0.9rem',
+                                            transition: 'all 0.15s ease'
+                                        }}
+                                    >
+                                        <FileText size={18} /> PDF (.pdf)
+                                    </button>
+                                )}
                             </div>
                         </div>
 
@@ -3236,6 +3472,111 @@ const LeadList = ({ user, isMyCreated }) => {
                             >
                                 {usesRecycleBin ? <RotateCcw size={16} /> : <Trash2 size={16} />}
                                 {usesRecycleBin ? 'Move to Recycle Bin' : 'Yes, Delete'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {isTLLeadDatabase && tlImportResult && (
+                <div style={{
+                    position: 'fixed',
+                    inset: 0,
+                    background: 'rgba(15, 23, 42, 0.6)',
+                    backdropFilter: 'blur(4px)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 100000,
+                    padding: '16px'
+                }}>
+                    <div style={{
+                        background: '#ffffff',
+                        borderRadius: '20px',
+                        padding: '24px',
+                        maxWidth: '520px',
+                        width: '100%',
+                        maxHeight: '85vh',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '16px',
+                        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+                        boxSizing: 'border-box'
+                    }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                <div style={{
+                                    padding: '10px',
+                                    borderRadius: '12px',
+                                    display: 'flex',
+                                    background: tlImportResult.type === 'success' ? '#ecfdf5' : (tlImportResult.type === 'warning' ? '#fffbeb' : '#fef2f2'),
+                                    color: tlImportResult.type === 'success' ? '#059669' : (tlImportResult.type === 'warning' ? '#d97706' : '#dc2626')
+                                }}>
+                                    {tlImportResult.type === 'success' ? <CheckCircle2 size={22} /> : <AlertTriangle size={22} />}
+                                </div>
+                                <div>
+                                    <h3 style={{ margin: 0, fontSize: '1.1rem', color: '#0f172a', fontWeight: '700' }}>
+                                        {tlImportResult.title}
+                                    </h3>
+                                    <p style={{ margin: '4px 0 0 0', fontSize: '0.86rem', color: '#475569' }}>
+                                        {tlImportResult.message}
+                                    </p>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setTlImportResult(null)}
+                                style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '4px' }}
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+
+                        {tlImportResult.totalRows > 0 && (
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: '10px' }}>
+                                <div style={{ background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '12px', padding: '10px 12px' }}>
+                                    <div style={{ fontSize: '0.72rem', fontWeight: '700', color: '#047857', textTransform: 'uppercase' }}>Imported</div>
+                                    <div style={{ fontSize: '1.25rem', fontWeight: '800', color: '#065f46' }}>{tlImportResult.importedCount}</div>
+                                </div>
+                                <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '12px', padding: '10px 12px' }}>
+                                    <div style={{ fontSize: '0.72rem', fontWeight: '700', color: '#b45309', textTransform: 'uppercase' }}>Duplicates</div>
+                                    <div style={{ fontSize: '1.25rem', fontWeight: '800', color: '#92400e' }}>{tlImportResult.duplicateRows.length}</div>
+                                </div>
+                                <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '12px', padding: '10px 12px' }}>
+                                    <div style={{ fontSize: '0.72rem', fontWeight: '700', color: '#b91c1c', textTransform: 'uppercase' }}>Invalid</div>
+                                    <div style={{ fontSize: '1.25rem', fontWeight: '800', color: '#991b1b' }}>{tlImportResult.invalidRows.length}</div>
+                                </div>
+                            </div>
+                        )}
+
+                        {(tlImportResult.duplicateRows.length > 0 || tlImportResult.invalidRows.length > 0) && (
+                            <div style={{ overflowY: 'auto', maxHeight: '220px', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '12px', background: '#f8fafc', fontSize: '0.82rem', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                {tlImportResult.invalidRows.slice(0, 20).map((item, idx) => (
+                                    <div key={`inv-${idx}`} style={{ color: '#b91c1c' }}>
+                                        <strong>Row {item.rowNumber}</strong> ({item.fullName} / {item.phone}): {item.reason}
+                                    </div>
+                                ))}
+                                {tlImportResult.duplicateRows.slice(0, 20).map((item, idx) => (
+                                    <div key={`dup-${idx}`} style={{ color: '#b45309' }}>
+                                        <strong>Row {item.rowNumber}</strong> ({item.fullName} / {item.phone}): {item.reason}
+                                    </div>
+                                ))}
+                                {(tlImportResult.invalidRows.length + tlImportResult.duplicateRows.length) > 40 && (
+                                    <div style={{ color: '#64748b', fontStyle: 'italic' }}>
+                                        Showing first 20 items per category.
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                            <button
+                                type="button"
+                                className="btn-primary"
+                                onClick={() => setTlImportResult(null)}
+                                style={{ padding: '10px 24px' }}
+                            >
+                                OK
                             </button>
                         </div>
                     </div>
